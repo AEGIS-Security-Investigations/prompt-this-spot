@@ -1,4 +1,8 @@
-# prompt-this-spot: click any element in your React app and get a ready-made prompt for an AI coding agent
+# Prompt This Spot for React app feedback and AI coding prompts
+
+`@brotskyllc/prompt-this-spot` turns selected elements in a React app into a plain-text AI coding prompt with DOM context and an optional screenshot. Its feedback widget lets users capture the same context in bug reports.
+
+[npm package](https://www.npmjs.com/package/@brotskyllc/prompt-this-spot) · [License](./LICENSE)
 
 <p>
   <a href="https://www.prlane.com/"><img src="https://www.prlane.com/brand/prlane/prlane-symbol-dark.png" width="24" alt=""> Proudly uses PRLane</a>
@@ -108,7 +112,7 @@ You can hand the whole job to Claude Code or another coding agent. Paste this pr
 ```text
 Install the prompt-this-spot package in this app by following the Install
 section of https://github.com/AEGIS-Security-Investigations/prompt-this-spot#install.
-Pin it to the newest commit on main. Show "Prompt this spot" to admins only and
+Pin the published npm version. Show "Prompt this spot" to admins only and
 "Send feedback" to every signed-in user, using this app's existing auth and toast
 helpers. Store screenshots in the object storage this app already uses. Save
 feedback where this app keeps similar records, or ask me if there is no obvious
@@ -119,7 +123,12 @@ Change who sees each tool to suit your app.
 
 ### 1. Add the package
 
-The npm package name is `@brotskyllc/prompt-this-spot`. After its first release, install a pinned version with `npm install --save-exact @brotskyllc/prompt-this-spot@0.1.0`.
+Install the published package and any missing peer dependencies:
+
+```sh
+npm install --save-exact @brotskyllc/prompt-this-spot@0.2.0
+npm install lucide-react @uiw/react-codemirror @codemirror/view
+```
 
 For source installs from GitHub, pin a commit so every install gets the same code:
 
@@ -137,8 +146,6 @@ bun add lucide-react @uiw/react-codemirror @codemirror/view
 npm, pnpm and Yarn take the same `github:owner/repo#sha` spec. Pinning to a commit also lets the [update workflow](#keeping-apps-up-to-date) open a pull request whenever this repository changes.
 
 Pin a commit that is on `main`. A commit from a pull request's branch can disappear once the branch is deleted, and every install of it then fails. The update workflow also refuses to move such a pin.
-
-Once a version is on npm, depend on that instead, pinned exactly: `bun add @brotskyllc/prompt-this-spot@<version> --exact`.
 
 ### 2. Let your bundler compile it
 
@@ -449,7 +456,7 @@ Yes. Each uploaded screenshot has a **Mark up** button that opens an editor with
 
 ### Is it on npm?
 
-The public npm package is named `@brotskyllc/prompt-this-spot`. Check `npm view @brotskyllc/prompt-this-spot version` for availability; source installs can use a pinned GitHub commit (see [Add the package](#1-add-the-package)). The optional [publish workflow](.github/workflows/publish.yml) adds provenance and a GitHub release when enabled.
+Yes. Install [`@brotskyllc/prompt-this-spot`](https://www.npmjs.com/package/@brotskyllc/prompt-this-spot) from npm. Source installs can use a pinned GitHub commit (see [Add the package](#1-add-the-package)). The optional [publish workflow](.github/workflows/publish.yml) adds provenance and a GitHub release when enabled.
 
 ## Developing
 
