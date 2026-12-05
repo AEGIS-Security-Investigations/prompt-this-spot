@@ -63,6 +63,8 @@ const README_BRAND_URLS = new Set([
   "https://app.mentionmoth.com/apple-touch-icon.png",
   "https://factory.brotskydesigns.com/",
   "https://factory.brotskydesigns.com/apple-icon",
+  "https://promptthisspot.com/",
+  "https://www.brotskydesigns.com/assets/3d894456-c6fa-41b8-b30c-b216fe3503ae.png",
 ]);
 
 const run = (cmd: string[], cwd: string) => {
