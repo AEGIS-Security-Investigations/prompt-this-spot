@@ -25,6 +25,8 @@
   <a href="https://app.mentionmoth.com/"><img src="https://app.mentionmoth.com/apple-touch-icon.png" alt="" height="24" align="absmiddle"> MentionMoth</a>
   &nbsp;·&nbsp;
   <a href="https://factory.brotskydesigns.com/"><img src="https://factory.brotskydesigns.com/apple-icon" alt="" height="24" align="absmiddle"> Startup Factory</a>
+  &nbsp;·&nbsp;
+  <a href="https://promptthisspot.com/"><img src="https://www.brotskydesigns.com/assets/3d894456-c6fa-41b8-b30c-b216fe3503ae.png" alt="" height="24" align="absmiddle"> Prompt This Spot</a>
 </p>
 
 ## Contents
