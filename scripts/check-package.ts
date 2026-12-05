@@ -57,6 +57,12 @@ const README_BRAND_URLS = new Set([
   "https://www.prlane.com/brand/prlane/prlane-symbol-dark.png",
   "https://www.brotskydesigns.com/",
   "https://www.brotskydesigns.com/apple-touch-icon.png",
+  "https://www.blabadoo.com/",
+  "https://www.blabadoo.com/brand/icon-192.png",
+  "https://app.mentionmoth.com/",
+  "https://app.mentionmoth.com/apple-touch-icon.png",
+  "https://factory.brotskydesigns.com/",
+  "https://factory.brotskydesigns.com/apple-icon",
 ]);
 
 const run = (cmd: string[], cwd: string) => {
