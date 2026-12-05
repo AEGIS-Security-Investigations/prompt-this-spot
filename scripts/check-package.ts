@@ -48,8 +48,9 @@ const ALLOWED_HOSTS = new Set([
   "linear.app",
 ]);
 
-// Reviewed public attribution URLs, allowed only as complete quoted README links.
-const README_BRAND_URLS = new Set([
+// Reviewed public URLs, allowed only as complete quoted README links.
+const README_PUBLIC_URLS = new Set([
+  "https://www.npmjs.com/package/@brotskyllc/prompt-this-spot",
   "https://www.myguardforce.com/",
   "https://www.myguardforce.com/myguardforce-logo-dark.svg",
   "https://www.myguardforce.com/myguardforce-logo.png",
@@ -107,7 +108,7 @@ try {
       const [, host] = match;
       const start = match.index ?? 0;
       const quotedUrl = text[start - 1] === '"' ? text.slice(start).split('"', 1)[0] : "";
-      if (file === "README.md" && quotedUrl && README_BRAND_URLS.has(quotedUrl)) {
+      if (file === "README.md" && quotedUrl && README_PUBLIC_URLS.has(quotedUrl)) {
         continue;
       }
       if (host && !ALLOWED_HOSTS.has(host)) {

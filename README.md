@@ -2,7 +2,7 @@
 
 `@brotskyllc/prompt-this-spot` turns selected elements in a React app into a plain-text AI coding prompt with DOM context and an optional screenshot. Its feedback widget lets users capture the same context in bug reports.
 
-[npm package](https://www.npmjs.com/package/@brotskyllc/prompt-this-spot) · [License](./LICENSE)
+<a href="https://www.npmjs.com/package/@brotskyllc/prompt-this-spot">npm package</a> · [License](./LICENSE)
 
 <p>
   <a href="https://www.prlane.com/"><img src="https://www.prlane.com/brand/prlane/prlane-symbol-dark.png" width="24" alt=""> Proudly uses PRLane</a>
@@ -456,7 +456,7 @@ Yes. Each uploaded screenshot has a **Mark up** button that opens an editor with
 
 ### Is it on npm?
 
-Yes. Install [`@brotskyllc/prompt-this-spot`](https://www.npmjs.com/package/@brotskyllc/prompt-this-spot) from npm. Source installs can use a pinned GitHub commit (see [Add the package](#1-add-the-package)). The optional [publish workflow](.github/workflows/publish.yml) adds provenance and a GitHub release when enabled.
+Yes. Install <a href="https://www.npmjs.com/package/@brotskyllc/prompt-this-spot"><code>@brotskyllc/prompt-this-spot</code></a> from npm. Source installs can use a pinned GitHub commit (see [Add the package](#1-add-the-package)). The optional [publish workflow](.github/workflows/publish.yml) adds provenance and a GitHub release when enabled.
 
 ## Developing
 
