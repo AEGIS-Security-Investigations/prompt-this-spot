@@ -45,24 +45,112 @@ const isViewportAnchored = (element: Element): boolean => {
   return true;
 };
 
+/** A sticky element found by the read pass, waiting to be measured. */
+interface StickyCandidate {
+  element: HTMLElement;
+  /** Its box as drawn now, pushed by the current scroll. */
+  stuck: DOMRect;
+  /** How many sticky elements it sits inside (0 for none). */
+  depth: number;
+  /**
+   * The scrolled panel to isolate when the element is lifted over the rows
+   * scrolled under it, or null when no lift is needed.
+   */
+  scroller: Element | null;
+  /** Filled in by {@link measureStickyShifts}; absent when unreadable. */
+  shift?: { top: number; left: number };
+}
+
 /**
- * How far a `sticky` element has been pushed from its place in the flow by the
- * current scroll. Read by switching it to `static` for one synchronous layout,
- * which the browser never paints.
+ * How far each sticky element has been pushed from its place in the flow by
+ * the current scroll. Read by switching it to `static` for one synchronous
+ * layout, which the browser never paints.
+ *
+ * The elements are switched together, one nesting depth at a time, so the
+ * page is laid out once per depth rather than twice per element. On a large
+ * page a single layout can take most of a second, and switching sticky
+ * elements one by one froze the tab for most of a minute on a grid with a few
+ * dozen sticky cells.
+ *
+ * Batching gives the same answer as measuring each element alone. A sticky box
+ * keeps its slot in the flow and its offset moves only its own descendants,
+ * so elements at the same depth (none inside another) can't move each other,
+ * and every sticky element around them is still stuck while they are read,
+ * just as it was when each one was measured on its own.
  */
-const measureStickyShift = (
-  element: HTMLElement
-): { top: number; left: number } => {
-  const stuck = element.getBoundingClientRect();
-  const previous = element.style.getPropertyValue("position");
-  const priority = element.style.getPropertyPriority("position");
-  element.style.setProperty("position", "static", "important");
-  const inFlow = element.getBoundingClientRect();
-  element.style.setProperty("position", previous, priority);
-  if (!previous) {
-    element.style.removeProperty("position");
+const measureStickyShifts = (candidates: StickyCandidate[]): void => {
+  const byDepth = new Map<number, StickyCandidate[]>();
+  for (const candidate of candidates) {
+    const level = byDepth.get(candidate.depth);
+    if (level) {
+      level.push(candidate);
+    } else {
+      byDepth.set(candidate.depth, [candidate]);
+    }
   }
-  return { top: stuck.top - inFlow.top, left: stuck.left - inFlow.left };
+  const depths = [...byDepth.keys()].sort((a, b) => a - b);
+  for (const depth of depths) {
+    const level = byDepth.get(depth) ?? [];
+    const previous = level.map(({ element }) => ({
+      value: element.style.getPropertyValue("position"),
+      priority: element.style.getPropertyPriority("position"),
+      hadStyleAttribute: element.hasAttribute("style"),
+    }));
+    try {
+      for (const { element } of level) {
+        element.style.setProperty("position", "static", "important");
+      }
+      for (const candidate of level) {
+        try {
+          const inFlow = candidate.element.getBoundingClientRect();
+          candidate.shift = {
+            top: candidate.stuck.top - inFlow.top,
+            left: candidate.stuck.left - inFlow.left,
+          };
+        } catch {
+          // One unreadable node is left unpinned; the rest still are.
+        }
+      }
+    } finally {
+      level.forEach(({ element }, index) => {
+        const { value, priority, hadStyleAttribute } = previous[index] ?? {
+          value: "",
+          priority: "",
+          hadStyleAttribute: true,
+        };
+        if (value) {
+          element.style.setProperty("position", value, priority);
+        } else {
+          element.style.removeProperty("position");
+          // Leave no empty `style=""` behind on an element that had none.
+          // Chrome writes the attribute lazily after a style change, and
+          // removing it before anything has read it does nothing, so the
+          // check reads it first.
+          if (!hadStyleAttribute && element.getAttribute("style") === "") {
+            element.removeAttribute("style");
+          }
+        }
+      });
+    }
+  }
+};
+
+/** How many already-found sticky elements enclose `element`. */
+const stickyDepth = (
+  element: Element,
+  depths: ReadonlyMap<Element, number>
+): number => {
+  for (
+    let ancestor = element.parentElement;
+    ancestor;
+    ancestor = ancestor.parentElement
+  ) {
+    const depth = depths.get(ancestor);
+    if (depth !== undefined) {
+      return depth + 1;
+    }
+  }
+  return 0;
 };
 
 export interface ScrollAnchorPins {
@@ -84,13 +172,19 @@ export interface ScrollAnchorPins {
  *
  * `skip` excludes the tool's own chrome, which is filtered out of the render.
  * When only part of the page is copied, `origin` is that part's position in
- * the document, which is where a copied `fixed` element measures from.
+ * the document, which is where a copied `fixed` element measures from, and
+ * `scope` is that part, so nothing outside it is read or switched.
  */
 export const pinScrollAnchoredElements = (
   document: Document,
   skip: (element: Element) => boolean,
   /** Document position of the copied subtree's top-left corner. */
-  origin: { x: number; y: number } = { x: 0, y: 0 }
+  origin: { x: number; y: number } = { x: 0, y: 0 },
+  /**
+   * The copied subtree. Only elements inside it can appear in the copy, so
+   * only they are looked at. Omitted, or `<html>`, means the whole page.
+   */
+  scope?: Element
 ): ScrollAnchorPins => {
   const view = document.defaultView;
   const overrides = new Map<string, StyleOverrides>();
@@ -126,8 +220,18 @@ export const pinScrollAnchoredElements = (
 
   if (view) {
     const { scrollX, scrollY } = view;
-    for (const element of document.body?.querySelectorAll<HTMLElement>("*") ??
-      []) {
+    // Reads first, then the sticky measurement, then the markers. A marker or
+    // a style switch made between two reads makes the browser redo the page's
+    // style and layout for the next read, and on a large page each redo costs
+    // most of a second.
+    const found: (
+      | { element: Element; styles: StyleOverrides }
+      | StickyCandidate
+    )[] = [];
+    const stickyDepths = new Map<Element, number>();
+    const scanRoot =
+      scope && scope !== document.documentElement ? scope : document.body;
+    for (const element of scanRoot?.querySelectorAll<HTMLElement>("*") ?? []) {
       if (skip(element)) {
         continue;
       }
@@ -144,36 +248,59 @@ export const pinScrollAnchoredElements = (
                 )
               : null;
           if (styles) {
-            mark(element, styles);
+            found.push({ element, styles });
           }
         } else if (style.position === "sticky") {
-          const shift = measureStickyShift(element);
-          const styles =
-            shift.top || shift.left
-              ? pin("relative", shift.top, shift.left)
-              : null;
-          if (!styles) {
-            continue;
-          }
-          const scroller = element.parentElement;
-          if (
-            style.zIndex === "auto" &&
-            scroller &&
-            scroller !== document.body &&
-            (scroller.scrollTop || scroller.scrollLeft)
-          ) {
-            // The rows scrolled under a stuck header are shifted with a
-            // transform, which paints them over an un-indexed header the live
-            // page paints on top. Lift the header, and isolate its panel so the
-            // lift can't also raise it over anything outside the panel.
-            styles["z-index"] = "1";
-            mark(scroller, { isolation: "isolate" });
-          }
-          mark(element, styles);
+          const parent = element.parentElement;
+          const depth = stickyDepth(element, stickyDepths);
+          stickyDepths.set(element, depth);
+          found.push({
+            element,
+            stuck: element.getBoundingClientRect(),
+            depth,
+            scroller:
+              style.zIndex === "auto" &&
+              parent &&
+              parent !== document.body &&
+              (parent.scrollTop || parent.scrollLeft)
+                ? parent
+                : null,
+          });
         }
       } catch {
         // One unreadable node must not abort the screenshot.
       }
+    }
+
+    measureStickyShifts(
+      found.filter((entry): entry is StickyCandidate => "stuck" in entry)
+    );
+
+    // In document order, as the markers were always made, so an element
+    // marked twice (a sticky header's panel that is itself pinned) merges
+    // its styles the same way.
+    for (const entry of found) {
+      if (!("stuck" in entry)) {
+        mark(entry.element, entry.styles);
+        continue;
+      }
+      const { shift } = entry;
+      const styles =
+        shift && (shift.top || shift.left)
+          ? pin("relative", shift.top, shift.left)
+          : null;
+      if (!styles) {
+        continue;
+      }
+      if (entry.scroller) {
+        // The rows scrolled under a stuck header are shifted with a
+        // transform, which paints them over an un-indexed header the live
+        // page paints on top. Lift the header, and isolate its panel so the
+        // lift can't also raise it over anything outside the panel.
+        styles["z-index"] = "1";
+        mark(entry.scroller, { isolation: "isolate" });
+      }
+      mark(entry.element, styles);
     }
   }
 

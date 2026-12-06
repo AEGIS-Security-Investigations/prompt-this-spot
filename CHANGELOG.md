@@ -5,6 +5,17 @@ a patch for fixes, a minor version for new options or exports, a major version
 for breaking changes. The publish workflow uses the section for a version as
 its GitHub release notes.
 
+## 0.2.1
+
+- Picking a spot on a large page with many sticky headers, columns or footers
+  (a schedule grid, a wide table) no longer freezes the tab. Sticky elements
+  are measured together, one nesting level at a time, instead of one by one,
+  and only inside the part of the page being captured. Each one-by-one
+  measurement made the browser lay out the whole page again, which on a big
+  grid took most of a minute. Screenshots come out the same.
+- Taking a screenshot no longer leaves empty `style=""` attributes on the
+  page's sticky elements.
+
 ## 0.2.0
 
 - "Prompt this spot" can create a Linear ticket. Set `createLinearIssue` (for
