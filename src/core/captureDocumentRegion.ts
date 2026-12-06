@@ -149,7 +149,12 @@ export const captureDocumentRegion = async (
   });
   const root = resolveCaptureRoot(rect, isInsideIgnored);
   const isDocument = root.element === document.documentElement;
-  const pins = pinScrollAnchoredElements(document, isInsideIgnored, root);
+  const pins = pinScrollAnchoredElements(
+    document,
+    isInsideIgnored,
+    root,
+    root.element
+  );
   const isOnscreen = createOffscreenPruner(rect, root.element, root.overlays);
   // Otherwise a lazy image that never loads, such as one inside a
   // `display: none` box, holds the capture for the whole timeout.
